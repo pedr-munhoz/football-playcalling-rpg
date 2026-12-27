@@ -8,7 +8,20 @@ A play caller practices calling plays through drives, against a countdown. The f
 - Frontend: Nuxt
 - Database: PostgreSQL, once login and the play log need it
 
-Nothing is built yet, so there are no build, test or run commands.
+## Commands
+
+Backend, from the repository root:
+
+- Build: `dotnet build`
+- Test: `dotnet test`
+- Run: `dotnet run --project src/Playcalling.Api`
+
+Frontend, from `web/`:
+
+- Install: `npm ci`
+- Build: `npm run build`
+- Test: `npm test`
+- Run: `npm run dev`
 
 ## Stories
 
