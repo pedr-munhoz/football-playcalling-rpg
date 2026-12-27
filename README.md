@@ -1,0 +1,9 @@
+# Football Playcalling RPG
+
+A play caller practices calling plays through drives, against a countdown. The first version is 5v5 flag football, offense only.
+
+**Status:** just started; nothing to run yet.
+
+- Work is tracked as issues labelled `story`. Each story has an example map in `maps/`.
+- Every merge to `main` needs the `ai-review`, `developer-approval` and `review-calibration` checks, from the [framework kit](https://github.com/pedr-munhoz/framework-kit).
+- Real team playbooks and game plans don't belong in this repository.
