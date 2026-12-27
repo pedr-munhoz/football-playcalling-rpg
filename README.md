@@ -2,7 +2,7 @@
 
 A play caller practices calling plays through drives, against a countdown. The first version is 5v5 flag football, offense only.
 
-**Status:** just started; nothing to run yet.
+**Status:** an empty backend and frontend that build and test; no features yet. The commands are in `CLAUDE.md`.
 
 - Work is tracked as issues labelled `story`. Each story has an example map in `maps/`.
 - Every merge to `main` needs the `ai-review`, `developer-approval` and `review-calibration` checks, from the [framework kit](https://github.com/pedr-munhoz/framework-kit).

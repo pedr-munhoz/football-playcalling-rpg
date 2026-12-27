@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Node and Nuxt
+node_modules/
+.nuxt/
+.output/
+.data/
+dist/
+*.log
+
+# Local environment
+.env
+.env.*
+!.env.example
