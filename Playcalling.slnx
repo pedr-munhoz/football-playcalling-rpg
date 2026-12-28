@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Playcalling.Api.Tests/Playcalling.Api.Tests.csproj" />
+    <Project Path="tests/Playcalling.Specs/Playcalling.Specs.csproj" />
   </Folder>
 </Solution>
