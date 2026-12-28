@@ -139,7 +139,9 @@ jobs:
               sys.exit(f"{DENYLIST} has no words")
           banned = re.compile(r"\b(" + "|".join(map(re.escape, words)) + r")s?\b", re.IGNORECASE)
 
-          files = sorted(p for p in Path(".").rglob("*") if p.suffix.lower() == ".feature" and ".git" not in p.parts)
+          # calibration/ holds sample specs for the AI review, some of them wrong on purpose. It is a protected path.
+          files = sorted(p for p in Path(".").rglob("*")
+                         if p.suffix.lower() == ".feature" and p.parts[0] not in (".git", "calibration"))
           for path in files:
               if path.parts[0] != "specs" or path.suffix != ".feature":
                   error(path, 1, "Specs belong in specs/, with the extension .feature")
