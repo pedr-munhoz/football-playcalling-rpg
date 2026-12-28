@@ -2,10 +2,10 @@
 
 A play caller practices calling plays through drives, against a countdown. The first version is 5v5 flag football, offense only.
 
-**Status:** the page shows the backend's version, and failures are recorded in Grafana; no play calling yet. The commands are in `CLAUDE.md`.
+**Status:** the page shows the backend's version, and the Nuxt server can send failure records to Grafana Cloud; nothing is deployed and there is no play calling yet. The commands are in `CLAUDE.md`.
 
 - Work is tracked as issues labelled `story`. Each story has an example map in `maps/`.
-- Every merge to `main` needs the `ai-review`, `developer-approval` and `review-calibration` checks, from the [framework kit](https://github.com/pedr-munhoz/framework-kit).
+- Every merge to `main` needs eight checks: `ai-review`, `developer-approval` and `review-calibration` from the [framework kit](https://github.com/pedr-munhoz/framework-kit), and `backend`, `frontend`, `secrets`, `scripts` and `specs` from this repository's CI.
 - Real team playbooks and game plans don't belong in this repository.
 
 ## Setup
