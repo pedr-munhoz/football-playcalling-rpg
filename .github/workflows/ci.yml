@@ -1,5 +1,5 @@
-# Builds and tests the backend and frontend, tests the repository scripts, and scans for secrets.
-# The job names below ("backend", "frontend", "scripts", "secrets") are the names of the required checks on main:
+# Builds and tests the backend and frontend, tests the repository scripts, checks the specs, and scans for secrets.
+# The job names below ("backend", "frontend", "scripts", "specs", "secrets") are the names of the required checks on main:
 # renaming a job leaves its required check waiting forever, so change the ruleset at the same time.
 #
 # pull_request, not pull_request_target: these jobs run code from the pull request, so they get no
@@ -77,6 +77,104 @@ jobs:
 
       - name: Test the pre-commit hook and its setup script
         run: scripts/tests/setup-hooks.test.sh
+
+  specs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0   # the author check reads every commit of the pull request
+          persist-credentials: false
+
+      # The code of both checks is in this file on purpose: the agent cannot push workflow changes.
+      #
+      # An author name and email can be forged, so this stops accidents and shows intent. It does not prove
+      # who wrote a spec. The developer's approval is still required.
+      - name: Only the developer commits to specs/
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEVELOPER: pedr-munhoz
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          failed=0
+          commits=$(git rev-list "origin/$BASE_REF..$HEAD_SHA")
+          for sha in $commits; do
+            # --cc: a merge commit counts only for files that differ from all of its parents
+            files=$(git diff-tree --no-commit-id --name-only -r --root --cc "$sha" -- specs)
+            [ -n "$files" ] || continue
+            who=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha" --jq '"\(.author.login // "unknown") \(.committer.login // "unknown")"')
+            case "$who" in
+              "$DEVELOPER $DEVELOPER" | "$DEVELOPER web-flow") ;;
+              *)
+                echo "::error::Commit ${sha:0:12} changes specs/, but its author and committer are: $who. Only $DEVELOPER commits specs."
+                failed=1 ;;
+            esac
+          done
+          exit "$failed"
+
+      - name: Spec lint
+        if: ${{ !cancelled() }}
+        shell: python3 -I {0}
+        run: |
+          import re, sys
+          from pathlib import Path
+
+          DENYLIST = Path("policy/spec-denylist.txt")
+          TITLE = re.compile(r"(Feature|Rule|Background|Scenario Outline|Scenario Template|Scenario|Example):")
+          SCENARIO = re.compile(r"(Scenario Outline|Scenario Template|Scenario|Example):")
+          STEP = re.compile(r"(Given|When|Then|And|But|\*)\s")
+          errors = 0
+
+          def error(path, line, message):
+              global errors
+              errors += 1
+              print(f"::error file={path},line={line}::{message}")
+
+          words = [w.strip() for w in DENYLIST.read_text(encoding="utf-8").splitlines()]
+          words = [w for w in words if w and not w.startswith("#")]
+          if not words:
+              sys.exit(f"{DENYLIST} has no words")
+          banned = re.compile(r"\b(" + "|".join(map(re.escape, words)) + r")s?\b", re.IGNORECASE)
+
+          files = sorted(p for p in Path(".").rglob("*") if p.suffix.lower() == ".feature" and ".git" not in p.parts)
+          for path in files:
+              if path.parts[0] != "specs" or path.suffix != ".feature":
+                  error(path, 1, "Specs belong in specs/, with the extension .feature")
+              text = path.read_text(encoding="utf-8-sig")
+              if not re.search(r"^#[ \t]*Traceability:[ \t]*#\d+[ \t]*$", text, re.MULTILINE):
+                  error(path, 1, 'Missing the story: add a line "# Traceability: #<issue number>"')
+
+              tags, scenarios, negative, doc_string = set(), 0, False, None
+              for number, raw in enumerate(text.splitlines(), 1):
+                  line = raw.strip()
+                  if doc_string:
+                      if line.startswith(doc_string):
+                          doc_string = None
+                      continue
+                  if line.startswith(('"""', "```")):
+                      doc_string = line[:3]
+                      continue
+                  if line.startswith("@"):
+                      tags |= set(line.split(" #")[0].split())
+                      continue
+                  if SCENARIO.match(line):
+                      scenarios += 1
+                      negative |= "@negative" in tags
+                  if TITLE.match(line) or STEP.match(line):
+                      tags = set()
+                      for found in banned.finditer(re.sub(r'"[^"]*"', '""', line)):
+                          error(path, number, f'"{found.group(0)}" is on the denylist: say what a person sees instead')
+
+              if scenarios == 0:
+                  error(path, 1, "No scenarios")
+              elif not negative and not re.search(r"^#[ \t]*No negative scenario:[ \t]*\S.{14,}$", text, re.MULTILINE):
+                  error(path, 1, 'No failure scenario: tag one with @negative, or add a line "# No negative scenario: <reason>"')
+
+          print(f"{len(files)} spec file(s) checked, {errors} problem(s)")
+          sys.exit(1 if errors else 0)
 
   secrets:
     runs-on: ubuntu-latest

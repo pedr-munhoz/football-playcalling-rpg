@@ -1,0 +1,26 @@
+# Words that acceptance specs may not use, because they describe how the system works, not what a person sees.
+# version: 1
+#
+# Read by the "specs" job in .github/workflows/ci.yml and by the AI spec review.
+# One word or phrase per line. Case is ignored, and a plural "s" also matches.
+# Text inside double quotes in a spec is not checked: it is what the page shows, for example
+# "500: Internal Server Error".
+# Changed only by pull request. Raise the version when the list changes. Removing a word loosens a gate.
+API
+class
+column
+controller
+CSS
+database
+DOM
+endpoint
+HTTP
+JSON
+method
+payload
+query
+row
+selector
+SQL
+status code
+table
