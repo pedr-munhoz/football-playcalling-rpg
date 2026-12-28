@@ -17,3 +17,9 @@ scripts/setup-hooks.sh
 ```
 
 It installs a pre-commit hook that refuses a commit when Gitleaks finds a secret in the staged changes. Run it again to update the hook after `.githooks/pre-commit` or the Gitleaks version changes.
+
+## Dependency overrides
+
+`web/package.json` has two `overrides`, because the versions that Nuxt 4.7.1 brings in have known vulnerabilities:
+- `tar`, under `@mapbox/node-pre-gyp`: it makes `node-pre-gyp install` fail with `dest.on is not a function`. Remove it when `node-pre-gyp` asks for `tar` 8.0.2 or later, or is no longer installed.
+- `minimatch`, under `readdir-glob`: remove it when `readdir-glob` asks for `minimatch` 11.0.8 or later, or is no longer installed.
