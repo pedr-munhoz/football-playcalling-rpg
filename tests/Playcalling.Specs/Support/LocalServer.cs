@@ -14,6 +14,7 @@ public sealed class LocalServer : IAsyncDisposable
     private readonly string _name;
     private readonly Process _process;
     private readonly StringBuilder _output = new();
+    private bool _disposed;
 
     private LocalServer(string name, Uri url, ProcessStartInfo startInfo)
     {
@@ -28,16 +29,18 @@ public sealed class LocalServer : IAsyncDisposable
 
     public Uri Url { get; }
 
-    public static Task<LocalServer> StartBackendAsync()
+    /// <summary>Starts the backend as the given version. A release starts the new version at the old one's address.</summary>
+    public static Task<LocalServer> StartBackendAsync(string version, Uri? url = null)
     {
         // The project reference copies the backend next to the tests.
         var dll = Path.Combine(AppContext.BaseDirectory, "Playcalling.Api.dll");
-        var url = FreeLocalUrl();
+        url ??= FreeLocalUrl();
         var startInfo = new ProcessStartInfo("dotnet", [dll, "--urls", url.ToString()]);
-        return StartAsync("backend", url, startInfo);
+        startInfo.Environment["Playcalling__Version"] = version;
+        return StartAsync("backend", url, url, startInfo);
     }
 
-    public static Task<LocalServer> StartFrontendAsync()
+    public static Task<LocalServer> StartFrontendAsync(Uri backendUrl, string version, GrafanaReceiver grafana)
     {
         var script = Path.Combine(RepositoryRoot(), "web", ".output", "server", "index.mjs");
         if (!File.Exists(script))
@@ -50,18 +53,33 @@ public sealed class LocalServer : IAsyncDisposable
         var startInfo = new ProcessStartInfo("node", [script]);
         startInfo.Environment["NITRO_HOST"] = url.Host;
         startInfo.Environment["NITRO_PORT"] = url.Port.ToString();
-        return StartAsync("frontend", url, startInfo);
+        startInfo.Environment["NUXT_BACKEND_URL"] = backendUrl.ToString();
+        startInfo.Environment["NUXT_FRONTEND_VERSION"] = version;
+        startInfo.Environment["NUXT_GRAFANA_LOGS_URL"] = grafana.LogsUrl.ToString();
+        startInfo.Environment["NUXT_GRAFANA_INSTANCE_ID"] = GrafanaReceiver.InstanceId;
+        startInfo.Environment["NUXT_GRAFANA_TOKEN"] = GrafanaReceiver.Token;
+
+        // A static file: opening the page here would call the backend, and record a failure that no scenario caused.
+        return StartAsync("frontend", url, new Uri(url, "/_nuxt/builds/latest.json"), startInfo);
     }
 
     public async ValueTask DisposeAsync()
     {
+        // A release stops the old backend before the scenario ends.
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+
         // Kill does nothing when the process has already stopped.
         _process.Kill(entireProcessTree: true);
         await _process.WaitForExitAsync();
         _process.Dispose();
     }
 
-    private static async Task<LocalServer> StartAsync(string name, Uri url, ProcessStartInfo startInfo)
+    private static async Task<LocalServer> StartAsync(string name, Uri url, Uri readyUrl, ProcessStartInfo startInfo)
     {
         var server = new LocalServer(name, url, startInfo);
         try
@@ -79,7 +97,7 @@ public sealed class LocalServer : IAsyncDisposable
         {
             server._process.BeginOutputReadLine();
             server._process.BeginErrorReadLine();
-            await server.WaitUntilItAnswersAsync();
+            await server.WaitUntilItAnswersAsync(readyUrl);
             return server;
         }
         catch
@@ -89,7 +107,7 @@ public sealed class LocalServer : IAsyncDisposable
         }
     }
 
-    private async Task WaitUntilItAnswersAsync()
+    private async Task WaitUntilItAnswersAsync(Uri readyUrl)
     {
         using var client = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false })
         {
@@ -108,7 +126,7 @@ public sealed class LocalServer : IAsyncDisposable
             try
             {
                 // Any status is an answer: the backend has no page at "/".
-                using var response = await client.GetAsync(Url);
+                using var response = await client.GetAsync(readyUrl);
                 return;
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
@@ -136,7 +154,8 @@ public sealed class LocalServer : IAsyncDisposable
         }
     }
 
-    private static Uri FreeLocalUrl()
+    /// <summary>A local address where nothing listens.</summary>
+    public static Uri FreeLocalUrl()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();

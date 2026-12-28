@@ -2,12 +2,14 @@ using Xunit;
 
 namespace Playcalling.Specs.Support;
 
-/// <summary>The backend, the built frontend and Chrome, all running. Disposing it stops all three.</summary>
+/// <summary>The backend, the built frontend, a stand-in for Grafana and Chrome, all running. Disposing it stops them.</summary>
 public sealed class RunningApp : IAsyncLifetime
 {
     private readonly Stack<IAsyncDisposable> _started = new();
 
     public LocalServer Backend { get; private set; } = null!;
+
+    public GrafanaReceiver Grafana { get; private set; } = null!;
 
     public LocalServer Frontend { get; private set; } = null!;
 
@@ -17,8 +19,9 @@ public sealed class RunningApp : IAsyncLifetime
     {
         try
         {
-            _started.Push(Backend = await LocalServer.StartBackendAsync());
-            _started.Push(Frontend = await LocalServer.StartFrontendAsync());
+            _started.Push(Backend = await LocalServer.StartBackendAsync("1.0.0"));
+            _started.Push(Grafana = await GrafanaReceiver.StartAsync());
+            _started.Push(Frontend = await LocalServer.StartFrontendAsync(Backend.Url, "1.0.0", Grafana));
             _started.Push(Chrome = await Chrome.StartAsync());
         }
         catch
