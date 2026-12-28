@@ -18,6 +18,12 @@ scripts/setup-hooks.sh
 
 It installs a pre-commit hook that refuses a commit when Gitleaks finds a secret in the staged changes. Run it again to update the hook after `.githooks/pre-commit` or the Gitleaks version changes.
 
+## Acceptance tests
+
+The tests in `tests/Playcalling.Specs` open the built frontend in Chrome. Before `dotnet test`, install Google Chrome, and run `npm ci` and `npm run build` in `web/`. Build again after each frontend change.
+
+`PLAYCALLING_CHROME_NO_SANDBOX=1` turns Chrome's own sandbox off. It is only for the agent's sandbox, where Chrome can't start its own; don't set it anywhere else.
+
 ## Dependency overrides
 
 `web/package.json` has two `overrides`, because the versions that Nuxt 4.7.1 brings in have known vulnerabilities:
