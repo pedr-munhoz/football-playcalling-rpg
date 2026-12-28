@@ -6,7 +6,9 @@
 
 set -euo pipefail
 
-gitleaks="$(git rev-parse --git-common-dir)/gitleaks/gitleaks"
+# git runs this hook at the top of the working tree. The command printed below may be run from any
+# directory, so it needs absolute paths: this one, and $PWD for the tree to scan.
+gitleaks="$(git rev-parse --path-format=absolute --git-common-dir)/gitleaks/gitleaks"
 
 if [[ ! -x "$gitleaks" ]]; then
   echo "pre-commit: commit refused, because Gitleaks is missing. Run scripts/setup-hooks.sh, then commit again." >&2
@@ -16,6 +18,6 @@ fi
 if ! "$gitleaks" git --pre-commit --staged --redact; then
   echo "pre-commit: commit refused, because Gitleaks found a secret or could not finish the scan." >&2
   echo "To see the file and line, run:" >&2
-  printf '  %q git --pre-commit --staged --redact --verbose\n' "$gitleaks" >&2
+  printf '  %q git --pre-commit --staged --redact --verbose %q\n' "$gitleaks" "$PWD" >&2
   exit 1
 fi
