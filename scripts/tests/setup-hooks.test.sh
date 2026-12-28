@@ -61,7 +61,7 @@ expect_installed() {
 expect_commit_passes() {
   local before
   before="$(git rev-parse HEAD)"
-  git commit -m test "$@" || fail "the commit was refused"
+  git commit -m test || fail "the commit was refused"
   [[ "$(git rev-parse HEAD)" != "$before" ]] || fail "no commit was made"
 }
 
