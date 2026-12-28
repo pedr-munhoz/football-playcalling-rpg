@@ -37,7 +37,19 @@ Feature: The app reports its version
       When the developer opens the page
       Then the page shows "System unavailable"
 
-  Rule: Each failure is recorded and can be read in Grafana
+  Rule: A backend error is recorded and can be read in Grafana
+
+    @negative
+    Scenario: A backend error is recorded
+      Given the frontend's version is "1.0.0"
+      And the backend's version is "1.0.0"
+      And the backend responds "500: Internal Server Error"
+      When the developer opens the page
+      Then Grafana has a record of the failure with its time and
+        | frontend version | backend version | error                      |
+        | 1.0.0            | 1.0.0           | 500: Internal Server Error |
+
+  Rule: Each "System unavailable" failure is recorded and can be read in Grafana
 
     @negative
     Scenario: A timeout is recorded
@@ -50,14 +62,22 @@ Feature: The app reports its version
         | 1.0.0            | unavailable     | timeout |
 
     @negative
-    Scenario: A backend error is recorded
+    Scenario: A switched-off backend is recorded
       Given the frontend's version is "1.0.0"
-      And the backend's version is "1.0.0"
-      And the backend responds "500: Internal Server Error"
+      And the backend is switched off
       When the developer opens the page
       Then Grafana has a record of the failure with its time and
-        | frontend version | backend version | error                      |
-        | 1.0.0            | 1.0.0           | 500: Internal Server Error |
+        | frontend version | backend version | error       |
+        | 1.0.0            | unavailable     | unreachable |
+
+    @negative
+    Scenario: An empty version is recorded
+      Given the frontend's version is "1.0.0"
+      And the backend answers normally with an empty version
+      When the developer opens the page
+      Then Grafana has a record of the failure with its time and
+        | frontend version | backend version | error         |
+        | 1.0.0            | unavailable     | empty version |
 
   Rule: A new release shows on reload
 

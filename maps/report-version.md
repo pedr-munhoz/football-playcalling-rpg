@@ -16,19 +16,23 @@ DoR version: 1
 - E3.2 The backend is switched off → "System unavailable" within 1 second
 - E3.3 The backend answers normally with an empty version → "System unavailable"
 
-### R4 — Each failure is recorded and can be read in Grafana
-- E4.1 The page shows "System unavailable" after a timeout → Grafana has the time, frontend version 1.0.0, backend version "unavailable" and the error "timeout"
-- E4.2 Backend version 1.0.0 responds "500: Internal Server Error" → Grafana has the time, frontend version 1.0.0, backend version 1.0.0 and that error
+### R4 — A backend error is recorded and can be read in Grafana
+- E4.1 Backend version 1.0.0 responds "500: Internal Server Error" → Grafana has the time, frontend version 1.0.0, backend version 1.0.0 and that error
 
 ### R5 — A new release shows on reload
 - E5.1 Version 1.0.1 is released and the page is reloaded → "Version 1.0.1"
 - E5.2 Version 1.0.1 is released and the page stays open for 30 seconds → it still shows "Version 1.0.0"
 
+### R6 — Each "System unavailable" failure is recorded and can be read in Grafana
+- E6.1 The page shows "System unavailable" after a timeout → Grafana has the time, frontend version 1.0.0, backend version "unavailable" and the error "timeout"
+- E6.2 The page shows "System unavailable" because the backend is switched off → Grafana has the time, frontend version 1.0.0, backend version "unavailable" and the error "unreachable"
+- E6.3 The page shows "System unavailable" because the backend answers with an empty version → Grafana has the time, frontend version 1.0.0, backend version "unavailable" and the error "empty version"
+
 ## Questions
 - Q1 (resolved) How long to wait for the backend? → 10 seconds (R3).
 - Q2 (resolved) Should an open page update itself? → No (R5).
 - Q3 (resolved) Where are failure records read? → Grafana Cloud, free plan.
-- Q4 (resolved) Which version does a failure record carry? → Always the frontend's; the backend's when available, otherwise "unavailable" (R4).
+- Q4 (resolved) Which version does a failure record carry? → Always the frontend's; the backend's when available, otherwise "unavailable" (R4, R6).
 
 ## Mandatory question types
 - Empty/zero case: asked (E3.3)
