@@ -1,5 +1,5 @@
-# Builds and tests the backend and frontend, and scans for secrets.
-# The job names below ("backend", "frontend", "secrets") are the names of the required checks on main:
+# Builds and tests the backend and frontend, tests the repository scripts, and scans for secrets.
+# The job names below ("backend", "frontend", "scripts", "secrets") are the names of the required checks on main:
 # renaming a job leaves its required check waiting forever, so change the ruleset at the same time.
 #
 # pull_request, not pull_request_target: these jobs run code from the pull request, so they get no
@@ -63,6 +63,20 @@ jobs:
 
       - name: Test
         run: npm test
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: ShellCheck
+        run: shellcheck .githooks/pre-commit scripts/*.sh scripts/tests/*.sh
+
+      - name: Test the pre-commit hook and its setup script
+        run: scripts/tests/setup-hooks.test.sh
 
   secrets:
     runs-on: ubuntu-latest
