@@ -33,6 +33,18 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The acceptance tests in tests/Playcalling.Specs open the built frontend.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "^24.15.0"   # the same as in the frontend job
+          package-manager-cache: false
+
+      - name: Build the frontend for the acceptance tests
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts   # packages' install scripts are not needed
+          npm run build
+
       - name: Build (warnings are errors)
         run: dotnet build
 
