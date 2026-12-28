@@ -13,16 +13,16 @@ DoR version: 1
 
 ### R3 — No answer or no version shows "System unavailable"
 - E3.1 The backend has not answered after 10 seconds → "System unavailable"
-- E3.2 The backend is switched off → "System unavailable" right away
+- E3.2 The backend is switched off → "System unavailable" within 1 second
 - E3.3 The backend answers normally with an empty version → "System unavailable"
 
 ### R4 — Each failure is recorded and can be read in Grafana
-- E4.1 The page shows "System unavailable" after a timeout → Grafana has the time, frontend version 1.0.0, backend version "unavailable" and the timeout error
+- E4.1 The page shows "System unavailable" after a timeout → Grafana has the time, frontend version 1.0.0, backend version "unavailable" and the error "timeout"
 - E4.2 Backend version 1.0.0 responds "500: Internal Server Error" → Grafana has the time, frontend version 1.0.0, backend version 1.0.0 and that error
 
 ### R5 — A new release shows on reload
 - E5.1 Version 1.0.1 is released and the page is reloaded → "Version 1.0.1"
-- E5.2 Version 1.0.1 is released and the page stays open → it does not update itself
+- E5.2 Version 1.0.1 is released and the page stays open for 30 seconds → it still shows "Version 1.0.0"
 
 ## Questions
 - Q1 (resolved) How long to wait for the backend? → 10 seconds (R3).
