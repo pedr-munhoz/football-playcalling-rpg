@@ -1,5 +1,5 @@
-# Builds and tests the backend and frontend, tests the repository scripts, checks the specs, and scans for secrets.
-# The job names below ("backend", "frontend", "scripts", "specs", "secrets") are the names of the required checks on main:
+# Builds and tests the backend and frontend, runs the acceptance tests against both, tests the repository scripts, checks the specs, and scans for secrets.
+# The job names below ("backend", "frontend", "acceptance", "scripts", "specs", "secrets") are the names of the required checks on main:
 # renaming a job leaves its required check waiting forever, so change the ruleset at the same time.
 #
 # pull_request, not pull_request_target: these jobs run code from the pull request, so they get no
@@ -36,8 +36,10 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build
 
+      # Only the backend's own tests. Those in tests/Playcalling.Specs need the built frontend: see "acceptance".
+      # A new test project has to be added to one of the two jobs, or it doesn't run.
       - name: Test
-        run: dotnet test --no-build
+        run: dotnet test tests/Playcalling.Api.Tests --no-build
 
   frontend:
     runs-on: ubuntu-latest
@@ -63,6 +65,36 @@ jobs:
 
       - name: Test
         run: npm test
+
+  # Runs the specs, and any other test that needs the backend and the built frontend together.
+  acceptance:
+    runs-on: ubuntu-latest   # has Google Chrome installed
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "^24.15.0"   # the same as in the frontend job
+          package-manager-cache: false
+
+      - name: Build the frontend
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts   # packages' install scripts are not needed
+          npm run build
+
+      - name: Build the backend and the tests
+        run: dotnet build
+
+      - name: Test
+        run: dotnet test tests/Playcalling.Specs --no-build
 
   scripts:
     runs-on: ubuntu-latest
