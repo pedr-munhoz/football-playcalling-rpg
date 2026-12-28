@@ -1,3 +1,7 @@
+<script setup lang="ts">
+const message = useState<string>('message')
+</script>
+
 <template>
-  <main />
+  <main>{{ message }}</main>
 </template>
