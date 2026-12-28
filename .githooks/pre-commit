@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Playcalling pre-commit hook, installed by scripts/setup-hooks.sh.
+# Refuses a commit whose staged changes contain a secret.
+# setup-hooks.sh recognizes its own hook by the first comment line, and replaces the installed copy
+# when it runs again: change .githooks/pre-commit, not the copy.
+
+set -euo pipefail
+
+gitleaks="$(git rev-parse --git-common-dir)/gitleaks/gitleaks"
+
+if [[ ! -x "$gitleaks" ]]; then
+  echo "pre-commit: commit refused, because Gitleaks is missing. Run scripts/setup-hooks.sh, then commit again." >&2
+  exit 1
+fi
+
+if ! "$gitleaks" git --pre-commit --staged --redact; then
+  echo "pre-commit: commit refused, because Gitleaks found a secret or could not finish the scan." >&2
+  exit 1
+fi
