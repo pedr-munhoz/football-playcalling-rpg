@@ -34,6 +34,7 @@ Frontend, from `web/`:
 
 - All changes go through a pull request with a conventional commit title: `feat:`, `fix:`, `docs:`, `chore:` or `refactor:`.
 - In the pull request, link the story and list any protected paths touched (see `policy/protected-paths.yaml`).
+- Fill in every section of `.github/pull_request_template.md`. `gh pr create --body` and `--body-file` don't load it, so copy its sections into the body.
 - Only the developer approves, overrides, defers and merges. Never try to do these, and never work around a failed check.
 - You can't push changes under `.github/workflows/`. Propose them in text and the developer pushes them.
 - When a pull request changes a value in `policy/review.yaml`, raise its `version` in the same pull request.
