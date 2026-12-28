@@ -17,5 +17,13 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.2",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "8.2.2"
+    },
+    "readdir-glob": {
+      "minimatch": "11.0.28"
+    }
   }
 }
