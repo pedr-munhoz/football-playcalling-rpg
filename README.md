@@ -31,6 +31,17 @@ It installs a pre-commit hook that refuses a commit when Gitleaks finds a secret
 
 Without `NUXT_GRAFANA_LOGS_URL`, or when sending fails, the Nuxt server writes failure records to its own log.
 
+## Health addresses
+
+A hosting service can ask each app how it is. The addresses answer 200 for yes; no answer, or any other status, means no.
+
+| App | Address | 200 means | Otherwise |
+|---|---|---|---|
+| Backend | `/health/live` | The backend runs. It checks nothing else | Restart it |
+| Backend | `/health/ready` | The backend can take requests. It has no checks of its own yet; the database will be the first | Send it no requests, but don't restart it |
+| Nuxt server | `/health/live` | The Nuxt server runs | Restart it |
+| Nuxt server | `/health/ready` | The Nuxt server can take requests. It says nothing about the backend: without the backend, the page must still show "System unavailable" | Send it no requests, but don't restart it |
+
 ## Acceptance tests
 
 The tests in `tests/Playcalling.Specs` open the built frontend in Chrome. Before `dotnet test`, install Google Chrome, and run `npm ci` and `npm run build` in `web/`. Build again after each frontend change.

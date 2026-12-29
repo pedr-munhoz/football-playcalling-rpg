@@ -1,3 +1,5 @@
+import { log } from '../shared/log'
+
 // The default timeout of OpenTelemetry's own exporters.
 const SEND_TIMEOUT_MS = 10_000
 
@@ -18,7 +20,7 @@ export interface GrafanaSettings {
 export async function recordFailure(failure: Failure, grafana: GrafanaSettings): Promise<void> {
   const problem = await send(failure, grafana)
   if (problem) {
-    console.error(`Failure record not sent (${problem}): ${JSON.stringify(failure)}`)
+    log('error', `Failure record not sent (${problem})`, { failure })
   }
 }
 
@@ -47,7 +49,12 @@ async function send(failure: Failure, { logsUrl, instanceId, token }: GrafanaSet
 function toOtlp(failure: Failure) {
   return {
     resourceLogs: [{
-      resource: { attributes: [attribute('service.name', 'playcalling-web')] },
+      resource: {
+        attributes: [
+          attribute('service.name', 'playcalling-web'),
+          attribute('service.version', failure.frontendVersion),
+        ],
+      },
       scopeLogs: [{
         logRecords: [{
           timeUnixNano: `${failure.time.getTime()}000000`,

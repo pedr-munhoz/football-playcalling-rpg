@@ -8,9 +8,9 @@ export default defineNuxtConfig({
     },
   },
   // Private: only the Nuxt server sees these. The NUXT_* environment variables set them; see README.md.
+  // The frontend's version is not here: Nuxt would turn "1.10" into 1.1. See shared/version.ts.
   runtimeConfig: {
     backendUrl: '',
-    frontendVersion: '',
     grafanaLogsUrl: '',
     grafanaInstanceId: '',
     grafanaToken: '',
