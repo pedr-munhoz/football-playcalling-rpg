@@ -1,0 +1,61 @@
+# Gives every commit on main a verdict, after ci.yml has checked it: the check "trunk-health", set by framework-bot.
+# framework/trunk.py explains what follows from each verdict, and policy/checks.toml says which failures count.
+#
+# "trunk-health" is not a required check yet: it only reports.
+#
+# This workflow holds the key of framework-bot. It always runs main's own copy of the code, also when a pull request's
+# ci run started it, and it only reads pull requests as data. Never check out or run a pull request here.
+
+name: trunk
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  push:
+    branches: [main]       # turns the check yellow right after a merge
+  schedule:
+    - cron: "41 * * * *"   # catches up on anything that was missed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write           # runs failed checks again
+
+# One at a time. A waiting run may be replaced by a newer one: every run looks at every commit without a verdict.
+concurrency:
+  group: trunk
+  cancel-in-progress: false
+
+jobs:
+  # Not named trunk-health: that is the name of the bot's check.
+  judge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: fk-review
+      deployment: false
+    steps:
+      - name: framework-bot token
+        id: bot
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        with:
+          client-id: ${{ vars.FRAMEWORK_BOT_APP_ID }}
+          private-key: ${{ secrets.FRAMEWORK_BOT_PRIVATE_KEY }}
+          permission-checks: write
+          permission-issues: write
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          fetch-depth: 0   # the order of the merges, and the content of the last healthy commit
+          persist-credentials: false
+
+      - name: Judge main
+        env:
+          ACTIONS_TOKEN: ${{ github.token }}
+          BOT_TOKEN: ${{ steps.bot.outputs.token }}
+          BOT_APP_ID: ${{ vars.FRAMEWORK_BOT_APP_ID }}
+        run: python3 -I framework/trunk.py
