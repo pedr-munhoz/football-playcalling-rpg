@@ -14,9 +14,6 @@ node_modules/
 dist/
 *.log
 
-# Python
-__pycache__/
-
 # Local environment
 .env
 .env.*

@@ -62,16 +62,6 @@ The tests in `tests/Playcalling.Specs` open the built frontend in Chrome. Before
 
 `PLAYCALLING_CHROME_NO_SANDBOX=1` turns Chrome's own sandbox off. It is only for the agent's sandbox, where Chrome can't start its own; don't set it anywhere else.
 
-## Health of `main`
-
-`framework/trunk_health.py` decides whether `main` is healthy, which checks to run again, and which pull requests may be merged. It only takes data and returns decisions: it doesn't call GitHub, and nothing uses it yet. It needs Python 3.12 or later, and nothing else.
-
-Run its tests with:
-
-```bash
-python3 -m unittest discover -s framework/tests
-```
-
 ## Dependency overrides
 
 `web/package.json` has two `overrides`, because the versions that Nuxt 4.7.1 brings in have known vulnerabilities:
