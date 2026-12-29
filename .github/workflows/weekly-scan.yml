@@ -1,0 +1,48 @@
+# Once a week, looks for known vulnerabilities in all dependencies of main and for newer versions of the base images.
+# framework/dependencies.py keeps one open issue while there is something to do. It blocks nothing: the check
+# "dependencies" in ci.yml does that, with the next merge.
+
+name: weekly-scan
+
+on:
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "^24.15.0"   # the same as in ci.yml
+          package-manager-cache: false
+
+      - name: Ask for known vulnerabilities
+        run: python3 -I framework/dependencies.py collect . "$RUNNER_TEMP/found.json"
+
+      # Only this step gets the token: the one above runs the .NET and npm tools.
+      - name: Report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I framework/dependencies.py report "$RUNNER_TEMP/found.json"
