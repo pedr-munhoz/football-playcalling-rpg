@@ -2,10 +2,10 @@
 
 A play caller practices calling plays through drives, against a countdown. The first version is 5v5 flag football, offense only.
 
-**Status:** the page shows the backend's version, and failures are recorded in Grafana; no play calling yet. The commands are in `CLAUDE.md`.
+**Status:** the page shows the backend's version, and the Nuxt server can send failure records to Grafana Cloud. Nothing is deployed, and there is no play calling yet. The commands are in `CLAUDE.md`.
 
 - Work is tracked as issues labelled `story`. Each story has an example map in `maps/`.
-- Every merge to `main` needs the `ai-review`, `developer-approval` and `review-calibration` checks, from the [framework kit](https://github.com/pedr-munhoz/framework-kit).
+- Every merge to `main` needs nine checks: `ai-review`, `developer-approval` and `review-calibration` from the [framework kit](https://github.com/pedr-munhoz/framework-kit), and `backend`, `frontend`, `images`, `scripts`, `secrets` and `specs` from this repository's CI.
 - Real team playbooks and game plans don't belong in this repository.
 
 ## Setup
@@ -61,6 +61,29 @@ This makes `playcalling-api:0.0.0` and `playcalling-web:0.0.0`. The argument is 
 The tests in `tests/Playcalling.Specs` open the built frontend in Chrome. Before `dotnet test`, install Google Chrome, and run `npm ci` and `npm run build` in `web/`. Build again after each frontend change.
 
 `PLAYCALLING_CHROME_NO_SANDBOX=1` turns Chrome's own sandbox off. It is only for the agent's sandbox, where Chrome can't start its own; don't set it anywhere else.
+
+## Health of `main`
+
+After every merge, `framework-bot` sets a check called `trunk-health` on `main` and on open pull requests. It only reports: it doesn't block merges yet.
+
+| On `main` | Meaning |
+|---|---|
+| Yellow | The checks are running, or one of them could not run |
+| Green | `main` is healthy |
+| Grey | A check fails for a reason outside the commit |
+| Red | A commit broke `main` |
+
+When `main` is red or grey, or stays yellow because a check could not run, the bot opens an issue that says what to do. It closes the issue when `main` is healthy again.
+
+- `.github/workflows/trunk.yml` runs it: after CI, when `main` moves, and once an hour.
+- `framework/trunk.py` reads from and writes to GitHub, and `framework/trunk_health.py` decides.
+- `policy/checks.toml` says which failures count as broken by the commit. Change it together with the jobs in `ci.yml`.
+
+The programs need Python 3.12 or later, and nothing else. Run their tests with:
+
+```bash
+python3 -m unittest discover -s framework/tests
+```
 
 ## Dependency overrides
 
