@@ -2,6 +2,7 @@
 # and scans for secrets. For a commit on main that passes all of that, it publishes the tested images.
 # The job names below ("backend", "frontend", "images", "scripts", "specs", "secrets") are the names of the required
 # checks on main: renaming a job leaves its required check waiting forever, so change the ruleset at the same time.
+# policy/checks.toml names every job and some of the steps: change it in the same pull request.
 #
 # pull_request, not pull_request_target: these jobs run code from the pull request, so they get no
 # secrets and a read-only token. Only "publish" can write, and only packages. It never runs for a pull request,
@@ -47,8 +48,13 @@ jobs:
           npm ci --ignore-scripts   # packages' install scripts are not needed
           npm run build
 
+      # A step of its own: a failed download, or a newly published advisory, must not look like a broken commit.
+      # See policy/checks.toml.
+      - name: Restore
+        run: dotnet restore
+
       - name: Build (warnings are errors)
-        run: dotnet build
+        run: dotnet build --no-restore
 
       - name: Test
         run: dotnet test --no-build
@@ -170,6 +176,9 @@ jobs:
 
       - name: Test the pre-commit hook and its setup script
         run: scripts/tests/setup-hooks.test.sh
+
+      - name: Test the framework programs
+        run: python3 -m unittest discover -s framework/tests
 
   specs:
     runs-on: ubuntu-latest

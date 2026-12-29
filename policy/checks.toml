@@ -1,0 +1,41 @@
+# Says for every check on main whether a failure can be blamed on the commit. framework/trunk_health.py reads it.
+#
+# class = "commit": the same commit always gives the same result, so a failure means that the commit broke main.
+# class = "outside": the result can change while the commit doesn't. It blocks releases, but not merges.
+# Moving a check from "commit" to "outside" loosens a gate.
+#
+# verdict_steps: the steps whose failure means "found a problem". A failure in any other step, such as installing
+# packages, is an error: the check is run again and nobody is blamed. A step that also downloads something doesn't
+# belong here, or an outage would be blamed on a commit. The names must be the same as in ci.yml.
+# A job of ci.yml that isn't here counts as an error, so add new ones in the same pull request.
+
+version = 1
+
+[checks.backend]
+class = "commit"
+verdict_steps = ["Build (warnings are errors)", "Test"]
+
+[checks.frontend]
+class = "commit"
+verdict_steps = ["Build", "Test"]
+
+[checks.images]
+class = "commit"
+verdict_steps = ["Test the images"]
+
+[checks.scripts]
+class = "commit"
+verdict_steps = ["ShellCheck", "Test the framework programs"]
+
+[checks.specs]
+class = "commit"
+verdict_steps = ["Spec lint"]
+
+[checks.secrets]
+class = "commit"
+verdict_steps = ["Scan the history"]
+
+# A registry that refuses an image says nothing about the commit.
+[checks.publish]
+class = "commit"
+verdict_steps = []
