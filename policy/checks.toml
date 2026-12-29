@@ -9,7 +9,7 @@
 # belong here, or an outage would be blamed on a commit. The names must be the same as in ci.yml.
 # A job of ci.yml that isn't here counts as an error, so add new ones in the same pull request.
 
-version = 1
+version = 2
 
 [checks.backend]
 class = "commit"
