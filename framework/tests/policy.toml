@@ -1,0 +1,14 @@
+# Only for the tests. The real policy file is somewhere else.
+version = 1
+
+[checks.backend]
+class = "commit"
+verdict_steps = ["Build (warnings are errors)", "Test"]
+
+[checks.advisories]
+class = "outside"
+verdict_steps = ["Scan"]
+
+[checks.publish]
+class = "commit"
+verdict_steps = []
