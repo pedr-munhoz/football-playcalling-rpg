@@ -9,6 +9,7 @@ namespace Playcalling.Specs.Support;
 public sealed class StandInBackend : IAsyncDisposable
 {
     private readonly WebApplication _app;
+    private readonly TaskCompletionSource _firstArrival = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private StandInBackend(WebApplication app, Uri url)
     {
@@ -17,6 +18,9 @@ public sealed class StandInBackend : IAsyncDisposable
     }
 
     public Uri Url { get; }
+
+    /// <summary>Completes when the first request is here, before its answer.</summary>
+    public Task FirstArrival => _firstArrival.Task;
 
     /// <summary>Responds with a status such as "500: Internal Server Error", and the version header if there is a version.</summary>
     public static Task<StandInBackend> StartWithErrorAsync(string response, string? version)
@@ -42,6 +46,14 @@ public sealed class StandInBackend : IAsyncDisposable
             return Task.CompletedTask;
         });
 
+    /// <summary>Answers with the version, but not before <paramref name="answerWhen"/> completes.</summary>
+    public static Task<StandInBackend> StartWithVersionAsync(string version, Task answerWhen) =>
+        StartAsync(async context =>
+        {
+            await answerWhen.WaitAsync(context.RequestAborted);
+            await context.Response.WriteAsync(version);
+        });
+
     /// <summary>Accepts requests and never answers them.</summary>
     public static Task<StandInBackend> StartWithoutAnswersAsync() =>
         StartAsync(context => Task.Delay(Timeout.Infinite, context.RequestAborted)
@@ -56,8 +68,13 @@ public sealed class StandInBackend : IAsyncDisposable
         var app = builder.Build();
         var url = LocalServer.FreeLocalUrl();
         app.Urls.Add(url.ToString());
-        app.Run(answer);
+        var backend = new StandInBackend(app, url);
+        app.Run(context =>
+        {
+            backend._firstArrival.TrySetResult();
+            return answer(context);
+        });
         await app.StartAsync();
-        return new StandInBackend(app, url);
+        return backend;
     }
 }
