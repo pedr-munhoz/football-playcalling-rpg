@@ -7,7 +7,7 @@ name: codeql
 on:
   pull_request:
   push:
-    branches: [main, chore/codeql-workflow]   # temporary, to test it
+    branches: [main]
   schedule:
     - cron: "53 8 * * 1"
 
@@ -43,5 +43,4 @@ jobs:
 
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          upload: never   # temporary: the default setup is still on
           category: "/language:${{ matrix.language }}"
