@@ -2,6 +2,7 @@
 bin/
 obj/
 TestResults/
+/out/
 *.user
 .vs/
 
