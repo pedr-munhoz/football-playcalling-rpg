@@ -42,6 +42,20 @@ A hosting service can ask each app how it is. The addresses answer 200 for yes; 
 | Nuxt server | `/health/live` | The Nuxt server runs | Restart it |
 | Nuxt server | `/health/ready` | The Nuxt server can take requests. It says nothing about the backend: without the backend, the page must still show "System unavailable" | Send it no requests, but don't restart it |
 
+## Container images
+
+Each app has an image that only holds its finished build. Building the images needs Docker:
+
+```bash
+dotnet publish src/Playcalling.Api -c Release -o out/backend
+(cd web && npm ci && npm run build)
+scripts/build-images.sh 0.0.0
+```
+
+This makes `playcalling-api:0.0.0` and `playcalling-web:0.0.0`. The argument is the version that the apps report. Both images listen on port 8080.
+
+`scripts/tests/images.test.sh 0.0.0` starts both images and tests them together.
+
 ## Acceptance tests
 
 The tests in `tests/Playcalling.Specs` open the built frontend in Chrome. Before `dotnet test`, install Google Chrome, and run `npm ci` and `npm run build` in `web/`. Build again after each frontend change.
