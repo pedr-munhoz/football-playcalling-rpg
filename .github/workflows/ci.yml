@@ -1,6 +1,8 @@
-# Builds and tests the backend and frontend, tests the repository scripts, checks the specs, and scans for secrets.
+# Builds and tests the backend, the frontend and their container images, tests the repository scripts, checks the specs,
+# and scans for secrets.
 # The job names below ("backend", "frontend", "scripts", "specs", "secrets") are the names of the required checks on main:
 # renaming a job leaves its required check waiting forever, so change the ruleset at the same time.
+# "images" is not required yet.
 #
 # pull_request, not pull_request_target: these jobs run code from the pull request, so they get no
 # secrets and a read-only token.
@@ -75,6 +77,41 @@ jobs:
 
       - name: Test
         run: npm test
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "^24.15.0"   # the same as in the frontend job
+          package-manager-cache: false
+
+      - name: Build the frontend
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts   # packages' install scripts are not needed
+          npm run build
+
+      - name: Publish the backend
+        run: dotnet publish src/Playcalling.Api -c Release -o out/backend
+
+      # The two scripts come in a later pull request. Until then these steps are skipped, and the job passes.
+      - name: Build the images
+        if: hashFiles('scripts/build-images.sh') != ''
+        run: scripts/build-images.sh 0.0.0
+
+      - name: Test the images
+        if: hashFiles('scripts/build-images.sh') != ''
+        run: scripts/tests/images.test.sh 0.0.0
 
   scripts:
     runs-on: ubuntu-latest
