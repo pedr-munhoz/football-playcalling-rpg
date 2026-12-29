@@ -9,7 +9,7 @@
 # belong here, or an outage would be blamed on a commit. The names must be the same as in ci.yml.
 # A job of ci.yml that isn't here counts as an error, so add new ones in the same pull request.
 
-version = 1
+version = 2
 
 [checks.backend]
 class = "commit"
@@ -25,6 +25,7 @@ verdict_steps = ["Test the images"]
 
 [checks.scripts]
 class = "commit"
+# The test of the pre-commit hook is left out, because it downloads Gitleaks.
 verdict_steps = ["ShellCheck", "Test the framework programs"]
 
 [checks.specs]
@@ -34,6 +35,11 @@ verdict_steps = ["Spec lint"]
 [checks.secrets]
 class = "commit"
 verdict_steps = ["Scan the history"]
+
+# A new advisory can appear at any time, for a version that nobody changed.
+[checks.dependencies]
+class = "outside"
+verdict_steps = ["No known vulnerabilities"]
 
 # A registry that refuses an image says nothing about the commit.
 [checks.publish]
